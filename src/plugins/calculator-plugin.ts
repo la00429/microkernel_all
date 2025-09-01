@@ -109,10 +109,9 @@ export class CalculatorPlugin extends BasePlugin {
      */
     private async showCalculatorInterface(): Promise<void> {
         const options = [
-            'Suma (+)',
-            'Resta (-)',
-            'Multiplicación (×)',
-            'División (÷)',
+            'Operación Simple (a + b)',
+            'Operación Acumulativa (resultado + b)',
+            '---',
             'Ver Historial',
             'Limpiar'
         ];
@@ -126,17 +125,11 @@ export class CalculatorPlugin extends BasePlugin {
         }
 
         switch (selection) {
-            case 'Suma (+)':
-                await this.performOperation('add');
+            case 'Operación Simple (a + b)':
+                await this.performSimpleOperation();
                 break;
-            case 'Resta (-)':
-                await this.performOperation('subtract');
-                break;
-            case 'Multiplicación (×)':
-                await this.performOperation('multiply');
-                break;
-            case 'División (÷)':
-                await this.performOperation('divide');
+            case 'Operación Acumulativa (resultado + b)':
+                await this.performAccumulativeOperation();
                 break;
             case 'Ver Historial':
                 await this.showHistory();
@@ -148,7 +141,141 @@ export class CalculatorPlugin extends BasePlugin {
     }
 
     /**
-     * Realiza una operación matemática
+     * Realiza una operación simple con dos operandos independientes
+     */
+    private async performSimpleOperation(): Promise<void> {
+        // Seleccionar operación
+        const operations = [
+            { label: 'Suma (+)', value: 'add', symbol: '+' },
+            { label: 'Resta (-)', value: 'subtract', symbol: '-' },
+            { label: 'Multiplicación (×)', value: 'multiply', symbol: '×' },
+            { label: 'División (÷)', value: 'divide', symbol: '÷' }
+        ];
+
+        const operationChoice = await vscode.window.showQuickPick(operations, {
+            placeHolder: 'Seleccione la operación a realizar'
+        });
+
+        if (!operationChoice) {
+            return;
+        }
+
+        // Pedir primer operando
+        const firstOperandInput = await vscode.window.showInputBox({
+            prompt: `Ingrese el primer número`,
+            placeHolder: 'Ejemplo: 10',
+            validateInput: (value) => {
+                const num = parseFloat(value);
+                if (isNaN(num)) {
+                    return 'Por favor ingrese un número válido';
+                }
+                return null;
+            }
+        });
+
+        if (firstOperandInput === undefined) {
+            return;
+        }
+
+        // Pedir segundo operando
+        const secondOperandInput = await vscode.window.showInputBox({
+            prompt: `Ingrese el segundo número para: ${firstOperandInput} ${operationChoice.symbol} ?`,
+            placeHolder: 'Ejemplo: 5',
+            validateInput: (value) => {
+                const num = parseFloat(value);
+                if (isNaN(num)) {
+                    return 'Por favor ingrese un número válido';
+                }
+                if (operationChoice.value === 'divide' && num === 0) {
+                    return 'No se puede dividir por cero';
+                }
+                return null;
+            }
+        });
+
+        if (secondOperandInput === undefined) {
+            return;
+        }
+
+        const firstOperand = parseFloat(firstOperandInput);
+        const secondOperand = parseFloat(secondOperandInput);
+
+        try {
+            let result: number;
+            let operationText: string;
+
+            switch (operationChoice.value) {
+                case 'add':
+                    result = firstOperand + secondOperand;
+                    operationText = `${firstOperand} + ${secondOperand} = ${result}`;
+                    break;
+                case 'subtract':
+                    result = firstOperand - secondOperand;
+                    operationText = `${firstOperand} - ${secondOperand} = ${result}`;
+                    break;
+                case 'multiply':
+                    result = firstOperand * secondOperand;
+                    operationText = `${firstOperand} × ${secondOperand} = ${result}`;
+                    break;
+                case 'divide':
+                    result = firstOperand / secondOperand;
+                    operationText = `${firstOperand} ÷ ${secondOperand} = ${result}`;
+                    break;
+                default:
+                    throw new Error(`Operación no soportada: ${operationChoice.value}`);
+            }
+
+            // Actualizar resultado
+            this.lastResult = result;
+            
+            // Agregar al historial
+            this.addToHistory(operationText);
+
+            // Emitir evento de cálculo
+            await this.emitEvent('calculator.calculation-completed', {
+                operation: operationChoice.value,
+                firstOperand,
+                secondOperand,
+                result,
+                operationText
+            });
+
+            // Mostrar resultado
+            vscode.window.showInformationMessage(`✅ ${operationText}`);
+            
+            this.log(LogLevel.INFO, `Operación simple completada: ${operationText}`);
+
+        } catch (error) {
+            const errorMessage = `Error en cálculo: ${error}`;
+            vscode.window.showErrorMessage(errorMessage);
+            this.log(LogLevel.ERROR, errorMessage);
+        }
+    }
+
+    /**
+     * Realiza operaciones acumulativas (usa el resultado anterior)
+     */
+    private async performAccumulativeOperation(): Promise<void> {
+        const operations = [
+            { label: 'Suma (+)', value: 'add', symbol: '+' },
+            { label: 'Resta (-)', value: 'subtract', symbol: '-' },
+            { label: 'Multiplicación (×)', value: 'multiply', symbol: '×' },
+            { label: 'División (÷)', value: 'divide', symbol: '÷' }
+        ];
+
+        const operationChoice = await vscode.window.showQuickPick(operations, {
+            placeHolder: `Resultado actual: ${this.lastResult} - Seleccione operación`
+        });
+
+        if (!operationChoice) {
+            return;
+        }
+
+        await this.performOperation(operationChoice.value as 'add' | 'subtract' | 'multiply' | 'divide');
+    }
+
+    /**
+     * Realiza una operación matemática (método original para compatibilidad)
      */
     private async performOperation(operation: 'add' | 'subtract' | 'multiply' | 'divide'): Promise<void> {
         const operationSymbols = {

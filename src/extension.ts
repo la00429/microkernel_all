@@ -9,6 +9,7 @@ import * as vscode from 'vscode';
 import { Kernel } from './core/kernel';
 import { CalculatorPlugin } from './plugins/calculator-plugin';
 import { DeveloperUtilsPlugin } from './plugins/developer-utils-plugin';
+import { TextProcessorPlugin } from './plugins/text-processor-plugin';
 import { LogLevel } from './core/interfaces';
 
 // Instancia global del kernel
@@ -28,21 +29,24 @@ export async function activate(context: vscode.ExtensionContext) {
         // 2. Crear e instanciar plugins
         const calculatorPlugin = new CalculatorPlugin();
         const developerUtilsPlugin = new DeveloperUtilsPlugin();
+        const textProcessorPlugin = new TextProcessorPlugin();
 
         // 3. Registrar plugins en el kernel
         await kernel.registerPlugin(calculatorPlugin);
         await kernel.registerPlugin(developerUtilsPlugin);
+        await kernel.registerPlugin(textProcessorPlugin);
 
         // 4. Activar plugins
         await calculatorPlugin.activate();
         await developerUtilsPlugin.activate();
+        await textProcessorPlugin.activate();
 
         // 5. Registrar comandos principales de gestión del microkernel
         registerManagementCommands(context);
 
         // 6. Mostrar mensaje de bienvenida
         vscode.window.showInformationMessage(
-            '✅ Microkernel inicializado correctamente. Plugins activos: Calculadora y Utilidades de Desarrollador. Use Ctrl+Shift+P y busque "Microkernel" o "Demo".'
+            '✅ Microkernel inicializado correctamente. Plugins activos: Calculadora, Procesador de Texto y Utilidades de Desarrollador. Use Ctrl+Shift+P y busque "Microkernel" o "Demo".'
         );
 
         kernel.log(LogLevel.INFO, 'Extensión Microkernel activada exitosamente', 'Extension');
@@ -142,6 +146,7 @@ Un microkernel es un patrón arquitectónico donde:
 
 **🔌 Plugins Disponibles:**
 • 🧮 Calculadora: Operaciones matemáticas básicas
+• 📝 Procesador de Texto: Análisis y transformación de texto
 • 🛠️ Developer Utils: Herramientas para programadores
 
 **🚀 Prueba las utilidades de desarrollador:**

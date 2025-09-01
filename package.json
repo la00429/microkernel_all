@@ -74,6 +74,30 @@
       {
         "command": "microkernel.devUtils.generateBoilerplate",
         "title": "DevUtils: Generar Código"
+      },
+      {
+        "command": "microkernel.demo.textProcessor",
+        "title": "Demo: 📝 Procesador de Texto"
+      },
+      {
+        "command": "microkernel.textProcessor.analyze",
+        "title": "TextProcessor: Analizar Texto"
+      },
+      {
+        "command": "microkernel.textProcessor.transform",
+        "title": "TextProcessor: Transformar Texto"
+      },
+      {
+        "command": "microkernel.textProcessor.wordCount",
+        "title": "TextProcessor: Contar Palabras"
+      },
+      {
+        "command": "microkernel.textProcessor.findReplace",
+        "title": "TextProcessor: Buscar y Reemplazar"
+      },
+      {
+        "command": "microkernel.textProcessor.statistics",
+        "title": "TextProcessor: Ver Estadísticas"
       }
     ],
     "menus": {
@@ -116,6 +140,24 @@
         },
         {
           "command": "microkernel.devUtils.generateBoilerplate"
+        },
+        {
+          "command": "microkernel.demo.textProcessor"
+        },
+        {
+          "command": "microkernel.textProcessor.analyze"
+        },
+        {
+          "command": "microkernel.textProcessor.transform"
+        },
+        {
+          "command": "microkernel.textProcessor.wordCount"
+        },
+        {
+          "command": "microkernel.textProcessor.findReplace"
+        },
+        {
+          "command": "microkernel.textProcessor.statistics"
         }
       ]
     },

@@ -41,7 +41,15 @@ export declare class CalculatorPlugin extends BasePlugin {
      */
     private showCalculatorInterface;
     /**
-     * Realiza una operación matemática
+     * Realiza una operación simple con dos operandos independientes
+     */
+    private performSimpleOperation;
+    /**
+     * Realiza operaciones acumulativas (usa el resultado anterior)
+     */
+    private performAccumulativeOperation;
+    /**
+     * Realiza una operación matemática (método original para compatibilidad)
      */
     private performOperation;
     /**

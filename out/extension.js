@@ -34,6 +34,7 @@ const vscode = __importStar(require("vscode"));
 const kernel_1 = require("./core/kernel");
 const calculator_plugin_1 = require("./plugins/calculator-plugin");
 const developer_utils_plugin_1 = require("./plugins/developer-utils-plugin");
+const text_processor_plugin_1 = require("./plugins/text-processor-plugin");
 const interfaces_1 = require("./core/interfaces");
 // Instancia global del kernel
 let kernel;
@@ -49,16 +50,19 @@ async function activate(context) {
         // 2. Crear e instanciar plugins
         const calculatorPlugin = new calculator_plugin_1.CalculatorPlugin();
         const developerUtilsPlugin = new developer_utils_plugin_1.DeveloperUtilsPlugin();
+        const textProcessorPlugin = new text_processor_plugin_1.TextProcessorPlugin();
         // 3. Registrar plugins en el kernel
         await kernel.registerPlugin(calculatorPlugin);
         await kernel.registerPlugin(developerUtilsPlugin);
+        await kernel.registerPlugin(textProcessorPlugin);
         // 4. Activar plugins
         await calculatorPlugin.activate();
         await developerUtilsPlugin.activate();
+        await textProcessorPlugin.activate();
         // 5. Registrar comandos principales de gestión del microkernel
         registerManagementCommands(context);
         // 6. Mostrar mensaje de bienvenida
-        vscode.window.showInformationMessage('✅ Microkernel inicializado correctamente. Plugins activos: Calculadora y Utilidades de Desarrollador. Use Ctrl+Shift+P y busque "Microkernel" o "Demo".');
+        vscode.window.showInformationMessage('✅ Microkernel inicializado correctamente. Plugins activos: Calculadora, Procesador de Texto y Utilidades de Desarrollador. Use Ctrl+Shift+P y busque "Microkernel" o "Demo".');
         kernel.log(interfaces_1.LogLevel.INFO, 'Extensión Microkernel activada exitosamente', 'Extension');
     }
     catch (error) {
@@ -145,6 +149,7 @@ Un microkernel es un patrón arquitectónico donde:
 
 **🔌 Plugins Disponibles:**
 • 🧮 Calculadora: Operaciones matemáticas básicas
+• 📝 Procesador de Texto: Análisis y transformación de texto
 • 🛠️ Developer Utils: Herramientas para programadores
 
 **🚀 Prueba las utilidades de desarrollador:**
