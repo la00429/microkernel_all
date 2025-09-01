@@ -1,0 +1,161 @@
+{
+  "name": "microkernel-example",
+  "displayName": "Microkernel Architecture Example",
+  "description": "Una extensión que demuestra el patrón arquitectónico microkernel",
+  "version": "1.0.0",
+  "publisher": "microkernel-demo",
+  "engines": {
+    "vscode": "^1.74.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "microkernel",
+    "architecture",
+    "pattern",
+    "plugin",
+    "modular"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "microkernel.showInfo",
+        "title": "Microkernel: Mostrar Información"
+      },
+      {
+        "command": "microkernel.listPlugins",
+        "title": "Microkernel: Listar Plugins"
+      },
+      {
+        "command": "microkernel.loadPlugin",
+        "title": "Microkernel: Cargar Plugin"
+      },
+      {
+        "command": "microkernel.unloadPlugin",
+        "title": "Microkernel: Descargar Plugin"
+      },
+      {
+        "command": "microkernel.demo.calculator",
+        "title": "Demo: Calculadora"
+      },
+      {
+        "command": "microkernel.demo.developerUtils",
+        "title": "Demo: 🛠️ Utilidades de Desarrollador"
+      },
+      {
+        "command": "microkernel.devUtils.generateUUID",
+        "title": "DevUtils: Generar UUID"
+      },
+      {
+        "command": "microkernel.devUtils.encodeBase64",
+        "title": "DevUtils: Codificar Base64"
+      },
+      {
+        "command": "microkernel.devUtils.formatJSON",
+        "title": "DevUtils: Formatear JSON"
+      },
+      {
+        "command": "microkernel.devUtils.generateHash",
+        "title": "DevUtils: Generar Hash"
+      },
+      {
+        "command": "microkernel.devUtils.convertCase",
+        "title": "DevUtils: Convertir Caso"
+      },
+      {
+        "command": "microkernel.devUtils.timestampUtils",
+        "title": "DevUtils: Timestamp Utils"
+      },
+      {
+        "command": "microkernel.devUtils.generateBoilerplate",
+        "title": "DevUtils: Generar Código"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "microkernel.showInfo"
+        },
+        {
+          "command": "microkernel.listPlugins"
+        },
+        {
+          "command": "microkernel.loadPlugin"
+        },
+        {
+          "command": "microkernel.unloadPlugin"
+        },
+        {
+          "command": "microkernel.demo.calculator"
+        },
+        {
+          "command": "microkernel.demo.developerUtils"
+        },
+        {
+          "command": "microkernel.devUtils.generateUUID"
+        },
+        {
+          "command": "microkernel.devUtils.encodeBase64"
+        },
+        {
+          "command": "microkernel.devUtils.formatJSON"
+        },
+        {
+          "command": "microkernel.devUtils.generateHash"
+        },
+        {
+          "command": "microkernel.devUtils.convertCase"
+        },
+        {
+          "command": "microkernel.devUtils.timestampUtils"
+        },
+        {
+          "command": "microkernel.devUtils.generateBoilerplate"
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "title": "Microkernel Configuration",
+      "properties": {
+        "microkernel.autoLoadPlugins": {
+          "type": "boolean",
+          "default": true,
+          "description": "Cargar automáticamente los plugins al iniciar"
+        },
+        "microkernel.logLevel": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"],
+          "default": "info",
+          "description": "Nivel de logging del microkernel"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.74.0",
+    "@types/node": "16.x",
+    "@typescript-eslint/eslint-plugin": "^5.45.0",
+    "@typescript-eslint/parser": "^5.45.0",
+    "eslint": "^8.28.0",
+    "typescript": "^4.9.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/example/microkernel-vscode"
+  },
+  "license": "MIT"
+} 

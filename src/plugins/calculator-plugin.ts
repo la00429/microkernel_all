@@ -1,0 +1,378 @@
+/**
+ * Plugin de Calculadora
+ * 
+ * Este plugin demuestra cómo implementar un plugin simple en el microkernel:
+ * 
+ * - Hereda de BasePlugin para simplificar la implementación
+ * - Registra comandos de VSCode
+ * - Maneja eventos del sistema
+ * - Proporciona capacidades de cálculo
+ * - Mantiene estado interno
+ */
+
+import * as vscode from 'vscode';
+import { BasePlugin } from '../core/base-plugin';
+import { LogLevel, KernelEvent, PluginMetadata } from '../core/interfaces';
+
+/**
+ * Plugin que proporciona funcionalidades de calculadora
+ */
+export class CalculatorPlugin extends BasePlugin {
+    private lastResult: number = 0;
+    private history: string[] = [];
+    private maxHistorySize: number = 50;
+
+    constructor() {
+        const metadata: PluginMetadata = {
+            id: 'calculator',
+            name: 'Calculadora del Microkernel',
+            version: '1.0.0',
+            description: 'Plugin que proporciona funcionalidades básicas de calculadora',
+            author: 'Microkernel Demo',
+            capabilities: ['calculator', 'math', 'utility'],
+            dependencies: [] // No tiene dependencias
+        };
+
+        super(metadata);
+    }
+
+    /**
+     * Método llamado cuando el plugin se activa
+     */
+    protected async onActivate(): Promise<void> {
+        // Registrar comandos de VSCode
+        this.registerCommand('microkernel.demo.calculator', async () => {
+            await this.showCalculatorInterface();
+        });
+
+        this.registerCommand('microkernel.calculator.add', async () => {
+            await this.performOperation('add');
+        });
+
+        this.registerCommand('microkernel.calculator.subtract', async () => {
+            await this.performOperation('subtract');
+        });
+
+        this.registerCommand('microkernel.calculator.multiply', async () => {
+            await this.performOperation('multiply');
+        });
+
+        this.registerCommand('microkernel.calculator.divide', async () => {
+            await this.performOperation('divide');
+        });
+
+        this.registerCommand('microkernel.calculator.history', async () => {
+            await this.showHistory();
+        });
+
+        this.registerCommand('microkernel.calculator.clear', async () => {
+            await this.clearCalculator();
+        });
+
+        // Suscribirse a eventos del sistema
+        this.subscribeToEvent('calculator.calculate', this.handleCalculateEvent.bind(this));
+        
+        this.log(LogLevel.INFO, 'Comandos de calculadora registrados');
+    }
+
+    /**
+     * Método llamado cuando el plugin se desactiva
+     */
+    protected async onDeactivate(): Promise<void> {
+        // Los comandos se limpian automáticamente por el kernel
+        this.log(LogLevel.INFO, 'Plugin de calculadora desactivado');
+    }
+
+    /**
+     * Método llamado cuando el plugin se destruye
+     */
+    protected async onDispose(): Promise<void> {
+        // Limpiar estado interno
+        this.history = [];
+        this.lastResult = 0;
+        this.log(LogLevel.INFO, 'Estado de calculadora limpiado');
+    }
+
+    /**
+     * Información de estado personalizada
+     */
+    protected async getCustomStatus(): Promise<{ [key: string]: any }> {
+        return {
+            lastResult: this.lastResult,
+            historySize: this.history.length,
+            maxHistorySize: this.maxHistorySize
+        };
+    }
+
+    /**
+     * Muestra la interfaz principal de la calculadora
+     */
+    private async showCalculatorInterface(): Promise<void> {
+        const options = [
+            'Suma (+)',
+            'Resta (-)',
+            'Multiplicación (×)',
+            'División (÷)',
+            'Ver Historial',
+            'Limpiar'
+        ];
+
+        const selection = await vscode.window.showQuickPick(options, {
+            placeHolder: `Calculadora del Microkernel - Último resultado: ${this.lastResult}`
+        });
+
+        if (!selection) {
+            return;
+        }
+
+        switch (selection) {
+            case 'Suma (+)':
+                await this.performOperation('add');
+                break;
+            case 'Resta (-)':
+                await this.performOperation('subtract');
+                break;
+            case 'Multiplicación (×)':
+                await this.performOperation('multiply');
+                break;
+            case 'División (÷)':
+                await this.performOperation('divide');
+                break;
+            case 'Ver Historial':
+                await this.showHistory();
+                break;
+            case 'Limpiar':
+                await this.clearCalculator();
+                break;
+        }
+    }
+
+    /**
+     * Realiza una operación matemática
+     */
+    private async performOperation(operation: 'add' | 'subtract' | 'multiply' | 'divide'): Promise<void> {
+        const operationSymbols = {
+            add: '+',
+            subtract: '-',
+            multiply: '×',
+            divide: '÷'
+        };
+
+        const symbol = operationSymbols[operation];
+        
+        const inputValue = await vscode.window.showInputBox({
+            prompt: `Ingrese el número para ${operation} ${symbol} ${this.lastResult}`,
+            placeHolder: 'Ejemplo: 5.5',
+            validateInput: (value) => {
+                const num = parseFloat(value);
+                if (isNaN(num)) {
+                    return 'Por favor ingrese un número válido';
+                }
+                if (operation === 'divide' && num === 0) {
+                    return 'No se puede dividir por cero';
+                }
+                return null;
+            }
+        });
+
+        if (inputValue === undefined) {
+            return; // Usuario canceló
+        }
+
+        const operand = parseFloat(inputValue);
+        const previousResult = this.lastResult;
+        
+        try {
+            let newResult: number;
+            let operationText: string;
+
+            switch (operation) {
+                case 'add':
+                    newResult = this.lastResult + operand;
+                    operationText = `${previousResult} + ${operand} = ${newResult}`;
+                    break;
+                case 'subtract':
+                    newResult = this.lastResult - operand;
+                    operationText = `${previousResult} - ${operand} = ${newResult}`;
+                    break;
+                case 'multiply':
+                    newResult = this.lastResult * operand;
+                    operationText = `${previousResult} × ${operand} = ${newResult}`;
+                    break;
+                case 'divide':
+                    newResult = this.lastResult / operand;
+                    operationText = `${previousResult} ÷ ${operand} = ${newResult}`;
+                    break;
+                default:
+                    throw new Error(`Operación no soportada: ${operation}`);
+            }
+
+            // Actualizar resultado
+            this.lastResult = newResult;
+            
+            // Agregar al historial
+            this.addToHistory(operationText);
+
+            // Emitir evento de cálculo
+            await this.emitEvent('calculator.calculation-completed', {
+                operation,
+                operand,
+                previousResult,
+                newResult,
+                operationText
+            });
+
+            // Mostrar resultado
+            vscode.window.showInformationMessage(`Resultado: ${newResult}`);
+            
+            this.log(LogLevel.INFO, `Operación completada: ${operationText}`);
+
+        } catch (error) {
+            const errorMessage = `Error en cálculo: ${error}`;
+            vscode.window.showErrorMessage(errorMessage);
+            this.log(LogLevel.ERROR, errorMessage);
+        }
+    }
+
+    /**
+     * Muestra el historial de operaciones
+     */
+    private async showHistory(): Promise<void> {
+        if (this.history.length === 0) {
+            vscode.window.showInformationMessage('El historial está vacío');
+            return;
+        }
+
+        const reversedHistory = [...this.history].reverse();
+        const selection = await vscode.window.showQuickPick(reversedHistory, {
+            placeHolder: `Historial de operaciones (${this.history.length} entradas)`
+        });
+
+        if (selection) {
+            // Extraer el resultado de la operación seleccionada
+            const resultMatch = selection.match(/= ([-\d.]+)$/);
+            if (resultMatch) {
+                const result = parseFloat(resultMatch[1]);
+                const useResult = await vscode.window.showInformationMessage(
+                    `¿Usar ${result} como nuevo resultado actual?`,
+                    'Sí',
+                    'No'
+                );
+                
+                if (useResult === 'Sí') {
+                    this.lastResult = result;
+                    vscode.window.showInformationMessage(`Resultado actual actualizado a: ${result}`);
+                }
+            }
+        }
+    }
+
+    /**
+     * Limpia la calculadora
+     */
+    private async clearCalculator(): Promise<void> {
+        const choice = await vscode.window.showInformationMessage(
+            '¿Qué desea limpiar?',
+            'Solo Resultado',
+            'Solo Historial',
+            'Todo',
+            'Cancelar'
+        );
+
+        switch (choice) {
+            case 'Solo Resultado':
+                this.lastResult = 0;
+                vscode.window.showInformationMessage('Resultado limpiado');
+                break;
+            case 'Solo Historial':
+                this.history = [];
+                vscode.window.showInformationMessage('Historial limpiado');
+                break;
+            case 'Todo':
+                this.lastResult = 0;
+                this.history = [];
+                vscode.window.showInformationMessage('Calculadora completamente limpiada');
+                break;
+            case 'Cancelar':
+            default:
+                return;
+        }
+
+        await this.emitEvent('calculator.cleared', { choice });
+        this.log(LogLevel.INFO, `Calculadora limpiada: ${choice}`);
+    }
+
+    /**
+     * Maneja eventos de cálculo enviados por otros plugins
+     */
+    private async handleCalculateEvent(event: KernelEvent): Promise<void> {
+        const { expression } = event.data;
+        
+        if (typeof expression !== 'string') {
+            this.log(LogLevel.WARN, 'Evento de cálculo recibido con expresión inválida');
+            return;
+        }
+
+        try {
+            // Evaluación simple de expresiones matemáticas
+            // NOTA: En producción, usar una librería segura de evaluación matemática
+            const result = this.evaluateSimpleExpression(expression);
+            
+            this.lastResult = result;
+            this.addToHistory(`${expression} = ${result}`);
+            
+            await this.emitEvent('calculator.external-calculation-completed', {
+                expression,
+                result,
+                requestSource: event.source
+            });
+
+            this.log(LogLevel.INFO, `Cálculo externo completado: ${expression} = ${result}`);
+
+        } catch (error) {
+            this.log(LogLevel.ERROR, `Error en cálculo externo '${expression}': ${error}`);
+            
+            await this.emitEvent('calculator.calculation-error', {
+                expression,
+                error: error instanceof Error ? error.message : String(error),
+                requestSource: event.source
+            });
+        }
+    }
+
+    /**
+     * Agrega una entrada al historial
+     */
+    private addToHistory(entry: string): void {
+        this.history.push(`[${new Date().toLocaleTimeString()}] ${entry}`);
+        
+        // Mantener tamaño máximo del historial
+        if (this.history.length > this.maxHistorySize) {
+            this.history = this.history.slice(-this.maxHistorySize);
+        }
+    }
+
+    /**
+     * Evaluación simple de expresiones matemáticas
+     * ADVERTENCIA: Esta implementación es para demostración solamente
+     */
+    private evaluateSimpleExpression(expression: string): number {
+        // Limpiar la expresión
+        const cleanExpression = expression.replace(/[^0-9+\-*/().]/g, '');
+        
+        // Validar que solo contenga caracteres permitidos
+        if (!/^[0-9+\-*/().\s]+$/.test(cleanExpression)) {
+            throw new Error('Expresión contiene caracteres no permitidos');
+        }
+
+        // Evaluar usando Function (no recomendado en producción)
+        // En producción, usar una librería como math.js o implementar un parser seguro
+        const result = Function(`"use strict"; return (${cleanExpression})`)();
+        
+        if (typeof result !== 'number' || !isFinite(result)) {
+            throw new Error('El resultado no es un número válido');
+        }
+        
+        return result;
+    }
+} 
